@@ -17,6 +17,8 @@ Accessing cloud service provider billing and pricing APIs may require additional
 * Scaleway \(documentation needed\)
 * [STACKIT](stackit.mdx)
 
+For a list of the environment variables OpenCost reads, with defaults and how to set them, see [Environment Variables](environment-variables.md).
+
 ## Cloud Costs
 
 :::info
