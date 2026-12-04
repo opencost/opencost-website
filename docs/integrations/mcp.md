@@ -74,7 +74,7 @@ helm install opencost opencost/opencost \
 
 # Deploy with debug logging
 helm install opencost opencost/opencost \
-  --set opencost.mcp.extraEnv.MCP_LOG_LEVEL=debug
+  --set loglevel=debug
 ```
 
 ### Configuration Summary
@@ -84,7 +84,7 @@ helm install opencost opencost/opencost \
 | **Default** | `helm install opencost opencost/opencost` | MCP enabled on port 8081 |
 | **Disable** | `--set opencost.mcp.enabled=false` | Completely disable MCP server |
 | **Custom Port** | `--set opencost.mcp.port=9091` | Use different port |
-| **Debug Mode** | `--set opencost.mcp.extraEnv.MCP_LOG_LEVEL=debug` | Enable debug logging |
+| **Debug Mode** | `--set loglevel=debug` | Enable debug logging |
 
 ## MCP Client Configuration
 
