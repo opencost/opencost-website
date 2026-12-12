@@ -304,18 +304,17 @@ QUERY PARAMETERS
     <th id="aggregate">aggregate<a class="hash-link" href="#c_aggregate" title="aggregate">​</a></th>
     <th align="left">string</th>
   </tr>
-  <tr>
     <td/>
     <td>
       Field by which to aggregate the results.
-      Accepts: <code>invoiceEntityID</code>, <code>invoiceEntityName</code>, <code>accountID</code>, <code>accountName</code>, <code>regionID</code>, <code>availabilityZone</code>, <code>provider</code>, <code>providerID</code>, <code>category</code>, <code>service</code>, and <code>label:NAME</code>.
+      Accepts: <code>invoiceEntityID</code>, <code>accountID</code>, <code>provider</code>, <code>providerID</code>, <code>category</code>, and <code>service</code>.
       Also accepts comma-separated lists for multi-aggregation, like <code>provider,service</code>.
       If no value is provided, the entire list of items is returned.
       <br/><br/>
       Examples:<br/>
       <ul>
-        <li><code>aggregate=accountID</code> - Aggregates by the Account ID.</li>
-        <li><code>aggregate=category</code> - Aggregates by the cloud cost category.</li>
+        <li><code>aggregate=accountID</code> - Aggregates by the Account.</li>
+        <li><code>aggregate=category</code> - Aggregates by the individual controllers within the cluster.</li>
         <li><code>aggregate=invoiceEntityID</code> - Aggregates by the Invoice Entity.</li>
         <li><code>aggregate=provider</code> - Aggregates by the Provider.</li>
         <li><code>aggregate=providerID</code> - Aggregates by the Provider ID.</li>
@@ -334,12 +333,13 @@ QUERY PARAMETERS
       Step size of the accumulation.
       Accepts: <code>all</code>, <code>hour</code>, <code>day</code>, <code>week</code>, <code>month</code>, and <code>quarter</code>.
       <br/><br/>
-      Default: none (returns per-day sets)
+      Default: <code>day</code>
       <br/><br/>
       Examples:<br/>
       <ul>
-        <li><code>accumulate=all</code> - Returns one accumulated total.</li>
-        <li><code>accumulate=day</code> - Returns daily totals.</li>
+        <li><code>accumulate=hour</code></li>
+        <li><code>accumulate=day</code></li>
+        <li><code>accumulate=week</code></li>
       </ul>
     </td>
   </tr>
@@ -401,15 +401,15 @@ Used to retrieve a summary of third-party costs over a window.
     <td/>
     <td>
       Field by which to aggregate the results.
-      Accepts: <code>invoiceEntityID</code>, <code>invoiceEntityName</code>, <code>accountID</code>, <code>accountName</code>, <code>regionID</code>, <code>availabilityZone</code>, <code>provider</code>, <code>providerID</code>, <code>category</code>, <code>service</code>, and <code>label:NAME</code>.
+      Accepts: <code>invoiceEntityID</code>, <code>accountID</code>, <code>provider</code>, <code>providerID</code>, <code>category</code>, and <code>service</code>.
       Also accepts comma-separated lists for multi-aggregation, like <code>provider,service</code>.
       If no value is provided, the entire list of items is returned.
       <br/><br/>
       Examples:<br/>
       <ul>
-        <li><code>aggregate=accountID</code> - Aggregates by the Account ID.</li>
-        <li><code>aggregate=category</code> - Aggregates by the cloud cost category.</li>
-        <li><code>aggregate=invoiceEntityID</code> - Aggregates by the Invoice Entity ID.</li>
+        <li><code>aggregate=accountID</code> - Aggregates by the Account.</li>
+        <li><code>aggregate=category</code> - Aggregates by the individual controllers within the cluster.</li>
+        <li><code>aggregate=invoiceEntityID</code> - Aggregates by the Invoice Entity.</li>
         <li><code>aggregate=provider</code> - Aggregates by the Provider.</li>
         <li><code>aggregate=providerID</code> - Aggregates by the Provider ID.</li>
         <li><code>aggregate=service</code> - Aggregates by the Service.</li>
@@ -427,12 +427,13 @@ Used to retrieve a summary of third-party costs over a window.
       Step size of the accumulation.
       Accepts: <code>all</code>, <code>hour</code>, <code>day</code>, <code>week</code>, <code>month</code>, and <code>quarter</code>.
       <br/><br/>
-      Default: none (returns per-day sets)
+      Default: <code>day</code>
       <br/><br/>
       Examples:<br/>
       <ul>
-        <li><code>accumulate=all</code> - Returns one accumulated total.</li>
-        <li><code>accumulate=day</code> - Returns daily totals.</li>
+        <li><code>accumulate=hour</code></li>
+        <li><code>accumulate=day</code></li>
+        <li><code>accumulate=week</code></li>
       </ul>
     </td>
   </tr>
@@ -446,7 +447,6 @@ Used to retrieve a summary of third-party costs over a window.
     <td>
       The available filters are the same as the available aggregations. Accepts: <a href="https://docs.kubecost.com/apis/filters-api">V2 filter parameters</a>.
       <br/><br/>
-      Examples:<br/>
       <ul>
         <li><code>filter=domain:"datadog"</code></li>
         <li><code>filter=resourceType:"infra_hosts"</code></li>
