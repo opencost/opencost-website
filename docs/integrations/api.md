@@ -304,6 +304,7 @@ QUERY PARAMETERS
     <th id="aggregate">aggregate<a class="hash-link" href="#c_aggregate" title="aggregate">​</a></th>
     <th align="left">string</th>
   </tr>
+  <tr>
     <td/>
     <td>
       Field by which to aggregate the results.
@@ -447,6 +448,7 @@ Used to retrieve a summary of third-party costs over a window.
     <td>
       The available filters are the same as the available aggregations. Accepts: <a href="https://docs.kubecost.com/apis/filters-api">V2 filter parameters</a>.
       <br/><br/>
+      Examples:<br/>
       <ul>
         <li><code>filter=domain:"datadog"</code></li>
         <li><code>filter=resourceType:"infra_hosts"</code></li>
