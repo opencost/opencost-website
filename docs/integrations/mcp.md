@@ -142,6 +142,21 @@ Configure your MCP client (e.g., Cursor) to connect to the OpenCost MCP server:
 }
 ```
 
+### Over HTTPS
+
+If OpenCost serves HTTPS, use an `https://` URL. Your MCP client must trust the CA that issued the certificate. See [Serving OpenCost over TLS](../configuration/tls.md).
+
+```json
+{
+  "mcpServers": {
+    "opencost": {
+      "type": "http",
+      "url": "https://opencost.opencost.svc.cluster.local:8081"
+    }
+  }
+}
+```
+
 ## Available MCP Tools
 
 The MCP server provides these tools for AI agents:

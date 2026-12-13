@@ -7,6 +7,8 @@ The OpenCost API provides real-time and historical reporting of Kubernetes cloud
 
 :::note
 Throughout our API documentation, we use `localhost:9003` as the default OpenCost API URL, but your OpenCost instance may be exposed by a service or ingress. To reach the OpenCost API at port 9003, run: `kubectl -n opencost port-forward deployment/opencost 9003`. You may also expose the OpenCost UI on port 9090 with the command `kubectl -n opencost port-forward deployment/opencost 9003 9090`.
+
+If OpenCost serves HTTPS, use `https://` URLs. See [Serving OpenCost over TLS](../configuration/tls.md#clients).
 :::
 
 Examples using the API endpoints are provided in the [API Examples](api-examples) page.
