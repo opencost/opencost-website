@@ -1,7 +1,5 @@
 OpenCost standalone Kubernetes manifest installation is no longer supported. Use the OpenCost Helm chart for installation and upgrades:
 
 ```sh
-helm repo add opencost https://opencost.github.io/opencost-helm-chart
-helm repo update
-helm install opencost opencost/opencost --namespace opencost --create-namespace
+helm install opencost oci://ghcr.io/opencost/charts/opencost --namespace opencost --create-namespace
 ```
