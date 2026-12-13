@@ -60,6 +60,12 @@ opencost:
 
 You should now have access via http://HOSTNAME
 
+## HTTPS
+
+With the Helm chart, the UI port serves HTTP. To reach the UI over HTTPS, add a `tls` section to the Ingress (`opencost.ui.ingress.tls` in the Helm chart).
+
+When you run the UI image outside the Helm chart, it can serve HTTPS itself, and it can connect to an OpenCost API that serves HTTPS. See [Serving OpenCost over TLS](../configuration/tls.md#ui-image-outside-the-helm-chart).
+
 ## UI Development
 
 The source for the OpenCost UI is in [https://github.com/opencost/opencost-ui](https://github.com/opencost/opencost-ui) with instructions for developing locally.

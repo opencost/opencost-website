@@ -124,6 +124,15 @@ opencost:
         memory: "1Gi"
 ```
 
+4. **TLS**: To serve the OpenCost API and MCP server over HTTPS, give the chart a `kubernetes.io/tls` Secret. See [Serving OpenCost over TLS](../configuration/tls.md#helm-chart) for the probes, the ServiceMonitor, the UI and a cert-manager example:
+```yaml
+opencost:
+  exporter:
+    tls:
+      enabled: true
+      secretName: opencost-tls
+```
+
 Pricing information is provided through the helm chart values. The example above uses AWS default configuration. Documentation
 can be found for: [AWS](https://www.opencost.io/docs/configuration/aws), [Azure](https://www.opencost.io/docs/configuration/azure),
 [GCP](https://www.opencost.io/docs/configuration/gcp), and [Custom On Premise](https://www.opencost.io/docs/configuration/on-prem)
