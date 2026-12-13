@@ -219,7 +219,7 @@ These variables have the same names as the OpenCost API's, but each container re
 When both are set:
 
 - The UI port (`UI_PORT`, default `9090`) serves HTTPS only, on IPv4 and IPv6. There is no plain HTTP listener and no redirect, so health checks on `/healthz` must use HTTPS too.
-- TLS 1.2 and 1.3 are accepted.
+- TLS 1.2 and 1.3 are accepted. TLS 1.2 is limited to ECDHE key exchange with AES-GCM or ChaCha20-Poly1305 (Mozilla's "intermediate" configuration), so clients that offer only CBC or RSA key exchange suites cannot connect. TLS 1.3 uses OpenSSL's default suites.
 - A plain HTTP request gets nginx's `400 Bad Request` page, which says `The plain HTTP request was sent to HTTPS port`.
 - nginx checks the files for changes at most every 60 seconds, and uses a renewed certificate without a restart.
 
@@ -232,7 +232,7 @@ The container stops at startup with an error if only one variable is set, if a p
 | `API_SCHEME` | `http` | Set to `https` when the OpenCost API serves HTTPS. Any other value stops the container at startup. |
 | `API_CA_FILE` | (unset) | Absolute path to a PEM CA bundle. With `API_SCHEME=https`, nginx verifies the API's certificate against it. |
 
-With `API_SCHEME=https`, nginx connects to `API_SERVER` on `API_PORT` with TLS 1.2 or 1.3, and sends `API_SERVER` as the server name (SNI). `API_CA_FILE` has the same path and file checks at startup as `TLS_CERT_FILE`.
+With `API_SCHEME=https`, nginx connects to `API_SERVER` on `API_PORT` with TLS 1.2 or 1.3, using the same TLS 1.2 suites as the UI port, and sends `API_SERVER` as the server name (SNI). `API_CA_FILE` has the same path and file checks at startup as `TLS_CERT_FILE`.
 
 :::note
 
