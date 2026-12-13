@@ -209,8 +209,8 @@ Set both of these variables on the UI container, or neither:
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `TLS_CERT_FILE` | (unset) | Path to a PEM certificate, with any intermediate certificates, for the UI port. |
-| `TLS_KEY_FILE` | (unset) | Path to the PEM private key for `TLS_CERT_FILE`. |
+| `TLS_CERT_FILE` | (unset) | Absolute path to a PEM certificate, with any intermediate certificates, for the UI port. |
+| `TLS_KEY_FILE` | (unset) | Absolute path to the PEM private key for `TLS_CERT_FILE`. |
 
 These variables have the same names as the OpenCost API's, but each container reads its own.
 
@@ -221,14 +221,14 @@ When both are set:
 - A plain HTTP request gets nginx's `400 Bad Request` page, which says `The plain HTTP request was sent to HTTPS port`.
 - nginx checks the files for changes at most every 60 seconds, and uses a renewed certificate without a restart.
 
-The container stops at startup with an error if only one variable is set, if a path contains characters other than letters, digits, `.`, `_`, `-` and `/`, or if a file cannot be read.
+The container stops at startup with an error if only one variable is set, if a path contains characters other than letters, digits, `.`, `_`, `-` and `/`, if a path is not absolute, or if it is not a readable file.
 
 ### Connecting the UI to an API that serves HTTPS
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `API_SCHEME` | `http` | Set to `https` when the OpenCost API serves HTTPS. Any other value stops the container at startup. |
-| `API_CA_FILE` | (unset) | Path to a PEM CA bundle. With `API_SCHEME=https`, nginx verifies the API's certificate against it. |
+| `API_CA_FILE` | (unset) | Absolute path to a PEM CA bundle. With `API_SCHEME=https`, nginx verifies the API's certificate against it. |
 
 With `API_SCHEME=https`, nginx connects to `API_SERVER` on `API_PORT` with TLS 1.2 or 1.3, and sends `API_SERVER` as the server name (SNI). `API_CA_FILE` has the same path and file checks at startup as `TLS_CERT_FILE`.
 
