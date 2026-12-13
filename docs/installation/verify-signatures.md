@@ -5,7 +5,7 @@ title: Verifying Signatures
 
 # Verifying Image and Chart Signatures
 
-OpenCost signs its container images and its Helm chart with [Sigstore cosign](https://github.com/sigstore/cosign) keyless signing in GitHub Actions. Each signature has a short-lived certificate that names the GitHub Actions workflow that made it. The signature is recorded in the public [Rekor](https://github.com/sigstore/rekor) transparency log.
+OpenCost signs its exporter images, its UI images built from `main`, and its Helm chart with [Sigstore cosign](https://github.com/sigstore/cosign) keyless signing in GitHub Actions. Each signature has a short-lived certificate that names the GitHub Actions workflow that made it. The signature is recorded in the public [Rekor](https://github.com/sigstore/rekor) transparency log.
 
 To check a signature, install [cosign](https://github.com/sigstore/cosign/releases) 2.0 or later, and give it the expected certificate identity and OIDC issuer.
 
@@ -17,7 +17,7 @@ The OIDC issuer for every artifact is `https://token.actions.githubusercontent.c
 | --- | --- |
 | `ghcr.io/opencost/opencost`, releases | `https://github.com/opencost/opencost/.github/workflows/build-and-publish-release.yml@refs/tags/v<version>` |
 | `ghcr.io/opencost/opencost`, `develop` builds | `https://github.com/opencost/opencost/.github/workflows/build-and-publish-develop.yml@refs/heads/develop` |
-| `ghcr.io/opencost/opencost-ui`, releases | `https://github.com/opencost/opencost-ui/.github/workflows/build-and-publish-release.yml@refs/tags/v<version>` (see [UI image](#ui-image)) |
+| `ghcr.io/opencost/opencost-ui`, releases | Not signed yet (see [UI image](#ui-image)) |
 | `ghcr.io/opencost/opencost-ui`, `main` builds | `https://github.com/opencost/opencost-ui/.github/workflows/build-and-publish-develop.yml@refs/heads/main` |
 | `oci://ghcr.io/opencost/charts/opencost` | `https://github.com/opencost/opencost-helm-chart/.github/workflows/publish.yml@refs/heads/main` |
 
@@ -61,15 +61,9 @@ cosign verify ghcr.io/opencost/opencost-ui:develop-latest \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-UI release images up to and including 1.121.5 are not signed. Later UI releases are signed by the UI release workflow. To verify one, replace `<version>` with the release:
+UI release images are not signed yet: releases up to and including 1.121.5 have no signature. UI release images will be signed starting with a release to be announced. This page will then give their signer identity and the command to verify them.
 
-<!-- TODO(maintainer): confirm this identity against the first signed UI release, and state the first signed version. -->
-
-```bash
-cosign verify ghcr.io/opencost/opencost-ui:<version> \
-  --certificate-identity https://github.com/opencost/opencost-ui/.github/workflows/build-and-publish-release.yml@refs/tags/v<version> \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-```
+<!-- TODO(maintainer): once the first signed UI release exists, add its version, its certificate identity in the Signer identities table, and a cosign verify command here. -->
 
 ## Helm chart
 
@@ -128,6 +122,6 @@ spec:
 
 Test the policy with `validationActions: [Audit]` before you change it to `Deny`.
 
-The policy checks only images that match `matchImageReferences`, so the UI image is not checked. To check signed UI releases too, add a second policy with the globs `ghcr.io/opencost/opencost-ui:*` and `ghcr.io/opencost/opencost-ui@*`, and the UI release identity from [Signer identities](#signer-identities). Do this only once you run a signed UI release.
+The policy checks only images that match `matchImageReferences`, so the UI image is not checked. UI release images are not signed yet. Once they are, a second policy with the globs `ghcr.io/opencost/opencost-ui:*` and `ghcr.io/opencost/opencost-ui@*`, and the UI release identity, can check them too.
 
 Kyverno reads the signatures from the image registry, so it must be able to reach `ghcr.io`, or the registry that you copy the images and their signatures to.
