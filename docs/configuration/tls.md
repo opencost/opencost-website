@@ -16,9 +16,11 @@ OpenCost can serve its API, its MCP server and its UI over HTTPS. TLS is off by 
 
 These options need the following releases or later:
 
-- OpenCost: TODO(maintainer): set the first release version
-- Helm chart: TODO(maintainer): set the first release version
-- OpenCost UI: TODO(maintainer): set the first release version
+<!-- TODO(maintainer): replace each `<version>` in this list with the first OpenCost, Helm chart and OpenCost UI release that has these options. -->
+
+- OpenCost: `<version>`
+- Helm chart: `<version>`
+- OpenCost UI: `<version>`
 
 Earlier releases ignore these settings. If you enable TLS in the Helm chart with an earlier OpenCost image, OpenCost keeps serving HTTP, and the HTTPS probes fail.
 
