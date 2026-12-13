@@ -190,10 +190,11 @@ Create the service account and grant the roles as in steps 1 to 3 above, then cr
 gcloud iam service-accounts keys create ./opencost-key.json --iam-account opencost@$PROJECT_ID.iam.gserviceaccount.com
 ```
 
-* `<KEY_JSON>` is the GCP service key created above. This value should be left as a JSON when inserted into the configuration object
-* `<PROJECT_ID>` is the Project ID in the GCP service key.
+Set these values in the GCP array in the `cloud-integration.json`:
 
-Set these values into the GCP array in the `cloud-integration.json`:
+* `<GCP_PROJECT_ID>`, `dataset`, `table` and `<BIGQUERY_LOCATION>` are the same as in the Workload Identity example above.
+* `key` is the content of `opencost-key.json`, inserted as a JSON object, not as a string. Copy every field from the file unchanged. In the example below, `<SERVICE_ACCOUNT_PROJECT_ID>`, `<PRIVATE_KEY_ID>`, `<PRIVATE_KEY>`, `<CLIENT_EMAIL>`, `<CLIENT_ID>` and `<CERT_NAME>` stand for the values in that file.
+* In `key`, `project_id` is the project that the service account belongs to (`$PROJECT_ID` in the steps above). It can differ from `projectID`, which is the project that holds the billing export dataset.
 
 ``` json
 {
@@ -208,7 +209,7 @@ Set these values into the GCP array in the `cloud-integration.json`:
           "authorizerType": "GCPServiceAccountKey",
           "key": {
             "type": "service_account",
-            "project_id": "<GCP_PROJECT_ID>",
+            "project_id": "<SERVICE_ACCOUNT_PROJECT_ID>",
             "private_key_id": "<PRIVATE_KEY_ID>",
             "private_key": "<PRIVATE_KEY>",
             "client_email": "<CLIENT_EMAIL>",
