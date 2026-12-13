@@ -36,7 +36,7 @@ Cloud cost records include account and invoice entity names, service and region,
 
 ## Collector snapshots
 
-With the collector data source (`COLLECTOR_DATA_SOURCE_ENABLED=true`, or `opencost.exporter.collectorDataSource.enabled` in the Helm chart), OpenCost scrapes the cluster itself and saves snapshots of what it scraped. The snapshots hold resource usage and Kubernetes metadata: node, namespace, pod, container and controller names, provider IDs, and labels. Annotations and DaemonSet container arguments are stored only when the matching `EMIT_*_ANNOTATIONS_METRIC` or `EMIT_DAEMONSET_ARGUMENTS_METRIC` variable is `true`; see [Prometheus metrics](#prometheus-metrics). Before OpenCost `<version>`, DaemonSet container arguments were always stored.
+With the collector data source (`COLLECTOR_DATA_SOURCE_ENABLED=true`, or `opencost.exporter.collectorDataSource.enabled` in the Helm chart), OpenCost scrapes the cluster itself and saves snapshots of what it scraped. The snapshots hold resource usage and Kubernetes metadata: node, namespace, pod, container and controller names, provider IDs, labels, and DaemonSet container arguments. Annotations are stored only when the matching `EMIT_*_ANNOTATIONS_METRIC` variable is `true`; see [Prometheus metrics](#prometheus-metrics).
 
 ### Where snapshots are stored
 
@@ -140,8 +140,6 @@ If you change `CONFIG_PATH`, mount the file at `<CONFIG_PATH>/federated-store.ya
 
 With the Prometheus data source, OpenCost does not store cost history itself. Prometheus scrapes OpenCost's `/metrics` endpoint, and keeps the data for as long as your Prometheus retention setting says. To delete it, use your Prometheus retention settings or its series deletion API.
 
-<!-- TODO(maintainer): replace `<version>` on this page with the first OpenCost release that has the metric defaults below. -->
-
 Some of these metrics carry Kubernetes metadata as metric labels:
 
 | Metrics | Content | Default | Setting |
@@ -150,19 +148,33 @@ Some of these metrics carry Kubernetes metadata as metric labels:
 | `kube_pod_annotations` | Pod annotations | Off | `EMIT_POD_ANNOTATIONS_METRIC` (Helm: `opencost.metrics.kubeStateMetrics.emitPodAnnotations`) |
 | `kube_namespace_annotations` | Namespace annotations | Off | `EMIT_NAMESPACE_ANNOTATIONS_METRIC` (Helm: `opencost.metrics.kubeStateMetrics.emitNamespaceAnnotations`) |
 | `deployment_labels`, `statefulset_labels`, `daemonset_labels`, `job_labels`, `cronjob_labels`, `replicaset_labels` | Labels | On | `disabledMetrics` |
-| `deployment_annotations`, `statefulset_annotations`, `daemonset_annotations`, `job_annotations`, `cronjob_annotations`, `replicaset_annotations` | Annotations | Off | `EMIT_DEPLOYMENT_ANNOTATIONS_METRIC`, `EMIT_STATEFULSET_ANNOTATIONS_METRIC`, `EMIT_DAEMONSET_ANNOTATIONS_METRIC`, `EMIT_JOB_ANNOTATIONS_METRIC`, `EMIT_CRONJOB_ANNOTATIONS_METRIC`, `EMIT_REPLICASET_ANNOTATIONS_METRIC` |
-| `daemonset_arguments` | DaemonSet container arguments | Off | `EMIT_DAEMONSET_ARGUMENTS_METRIC` |
+| `deployment_annotations`, `statefulset_annotations`, `daemonset_annotations`, `job_annotations`, `cronjob_annotations`, `replicaset_annotations` | Annotations | On | `disabledMetrics` |
+| `daemonset_arguments` | DaemonSet container arguments | On | `disabledMetrics` |
 | `service_selector_labels`, `deployment_match_labels`, `statefulSet_match_labels` | Selectors | On | `disabledMetrics` |
 
-`disabledMetrics` is a list in the metrics configuration file, `CONFIG_PATH/metrics.json`, which OpenCost reads at startup:
+`disabledMetrics` is a list in the metrics configuration file, `CONFIG_PATH/metrics.json`, which OpenCost reads at startup. For example, to turn off the workload annotation metrics and `daemonset_arguments`:
 
 ```json
 {
-  "disabledMetrics": ["deployment_labels", "statefulset_labels", "service_selector_labels"]
+  "disabledMetrics": [
+    "deployment_annotations",
+    "statefulset_annotations",
+    "daemonset_annotations",
+    "job_annotations",
+    "cronjob_annotations",
+    "replicaset_annotations",
+    "daemonset_arguments"
+  ]
 }
 ```
 
-A metric in `disabledMetrics` stays off even when its `EMIT_*` variable is `true`. The Helm chart has no values for the `EMIT_*` variables in the table except the pod and namespace annotations; set the others with `opencost.exporter.extraEnv`, for example:
+A metric in `disabledMetrics` stays off even when its `EMIT_*` variable is `true`.
+
+The Helm chart creates this configuration from `opencost.metrics.config.disabledMetrics` when `opencost.metrics.config.enabled` is `true`. OpenCost writes it to `CONFIG_PATH/metrics.json` (see [Configuration files](#configuration-files)), so it needs a writable `CONFIG_PATH`. See [Where snapshots are stored](#where-snapshots-are-stored) for how the chart sets up that directory.
+
+With the collector data source, annotations are stored only when the matching `EMIT_*_ANNOTATIONS_METRIC` variable is `true`, and workload labels are stored unless the matching `EMIT_*_LABELS_METRIC` variable is `false` (for example `EMIT_DEPLOYMENT_ANNOTATIONS_METRIC` and `EMIT_DEPLOYMENT_LABELS_METRIC`). DaemonSet container arguments are always stored. With the Prometheus data source, the workload `EMIT_*` variables have no effect; use `disabledMetrics` instead.
+
+The Helm chart has no values for the workload `EMIT_*` variables. Set them with `opencost.exporter.extraEnv`, for example:
 
 ```yaml
 opencost:
@@ -170,16 +182,6 @@ opencost:
     extraEnv:
       EMIT_DEPLOYMENT_ANNOTATIONS_METRIC: "true"
 ```
-
-:::note
-Before OpenCost `<version>`, the workload annotation metrics and `daemonset_arguments` were on by default with the Prometheus data source, and the `EMIT_*` variables for them had no effect there. On those versions, add the metrics to `disabledMetrics` to turn them off.
-:::
-
-The Helm chart creates this configuration from `opencost.metrics.config.disabledMetrics` when `opencost.metrics.config.enabled` is `true`.
-
-<!-- TODO(maintainer): confirm that `opencost.metrics.config` takes effect when `CONFIG_PATH` is the chart default, `/var/configs`. -->
-
-Both data sources use the `EMIT_*_ANNOTATIONS_METRIC` variables and `EMIT_DAEMONSET_ARGUMENTS_METRIC`, which are all off by default. The collector data source also uses the `EMIT_*_LABELS_METRIC` variables, which are on by default (for example `EMIT_DEPLOYMENT_LABELS_METRIC`). With the Prometheus data source, use `disabledMetrics` to turn off workload labels.
 
 ## Azure billing downloads
 
@@ -231,7 +233,7 @@ OpenCost does not encrypt the data it writes. Use storage that does:
 OpenCost does not ask for personal data. It does copy metadata that you or your cloud provider created, and that metadata may contain personal data:
 
 - Kubernetes object names, labels and annotations, for example an `owner` or `contact` label with a person's name or email address.
-- DaemonSet container arguments, when `EMIT_DAEMONSET_ARGUMENTS_METRIC` is `true` (and always before OpenCost `<version>`).
+- DaemonSet container arguments.
 - Cloud account names, invoice entity names and billing tags from your cloud bill.
 
 To limit what OpenCost keeps, turn off the metrics you do not need (see [Prometheus metrics](#prometheus-metrics)), export only the labels you need to CSV, and set retention to the shortest period that meets your needs.
