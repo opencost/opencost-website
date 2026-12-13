@@ -41,7 +41,7 @@ These connections are made by the provider that OpenCost detects. To make none o
 | GCP | `oauth2.googleapis.com`, and the metadata server | Credentials | None |
 | Oracle Cloud | `apexapps.oracle.com` | Price list | `PROVIDER_PRICING_URL` |
 | Alibaba Cloud | `ecs.aliyuncs.com` | Instance and disk prices | None |
-| DigitalOcean | `api.digitalocean.com` | Droplet sizes and prices | None |
+| DigitalOcean | None | No request is made. OpenCost prices nodes from rates built into the code for each Droplet type, and volumes and load balancers at fixed rates. Setting `DIGITALOCEAN_ACCESS_TOKEN` does not change this. | Not needed |
 | Open Telekom Cloud | `calculator.otc-service.com` | Price list | None |
 | OVHcloud | `eu.api.ovh.com` | Public cloud catalog | None |
 | Scaleway | `api.scaleway.com` | Instance types and prices | None |
