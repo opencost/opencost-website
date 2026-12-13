@@ -48,14 +48,28 @@ If your cluster is an OKE cluster, OpenCost will apply enhanced cluster pricing 
 
 <CloudCostsInfo/>
 
-To configure OpenCost for your OCI account, use an existing or new OCI authorizer info for your account.
+OpenCost reads Cloud Costs from the OCI Usage API, with the `RequestSummarizedUsages` operation. It authenticates with an [API signing key](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/apisigningkey.htm) for an OCI user (`OCIRawConfigProvider`).
+
+Give that user read-only access to usage data, and nothing else:
+
+1. Create a group for OpenCost, for example `OpenCostUsageReaders`, and a user in that group.
+2. Create a policy in the root compartment of your tenancy with this statement:
+
+   ```
+   Allow group OpenCostUsageReaders to read usage-report in tenancy
+   ```
+
+3. [Add an API signing key](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/apisigningkey.htm) to the user, and note its fingerprint.
+
+Then fill in the values below:
 
 * `<YOUR-TENANCY-OCID>` is the OCI Tenancy OCID for your account. A full example is `ocid1.tenancy.oc1..aaaaaaaaxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxkguca`.
 * `<YOUR-HOME-REGION>` is the home region of your account. You should have chosen one region when creating your OCI account. A full example is `us-ashburn-1`.
-* `<YOUR-USER-OCID>` is the user OCID for your account. This user should have permissions to view all resources in your tenancy. A full example is `ocid1.user.oc1..aaaaaaaaxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxeyra`.
+* `<YOUR-USER-OCID>` is the OCID of the OpenCost user created above. A full example is `ocid1.user.oc1..aaaaaaaaxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxeyra`.
 * `<YOUR-FINGERPRINT-OF-APIKEY>` is the fingerprint of the API key for the above user. A full example is `71:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:03`.
 * `<YOUR-PRIVATE-KEY-OF-APIKEY>` is the private key (.pem) of the API key for the above user. This line must be one line, including line breaks. A full example is `-----BEGIN PRIVATE KEY-----\~~~-----END PRIVATE KEY-----`.
 
+The private key is a long-lived credential: keep `cloud-integration.json` in a Kubernetes Secret, and rotate the key.
 
 ```json
 {

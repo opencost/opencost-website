@@ -40,7 +40,7 @@ The following Microsoft documents are a helpful reference for pricing and billin
 
 ### Azure Pricing Configuration
 
-OpenCost needs access to the Microsoft Azure Billing Rate Card API to access accurate pricing data for your Kubernetes resources.
+OpenCost needs access to the Microsoft Azure Billing Rate Card API to access accurate pricing data for your Kubernetes resources. The steps below use a service principal. For [Cloud Costs](#azure-cloud-costs), you can use [workload identity](#workload-identity-recommended) instead.
 > **Note:** The prices used will be accurate at the time of access, but they can still change over time.
 
 #### Create a Custom Azure role
@@ -295,47 +295,124 @@ echo "Response: ${RESPONSE}"
 
 <CloudCostsInfo/>
 
+Cloud Costs reads the cost exports that Azure Cost Management writes to a container in a storage account.
+
 The following values can be found in the Azure Portal under *Cost Management > Exports*, or *Storage* accounts:
 
 * `<SUBSCRIPTION_ID>` is the Subscription ID belonging to the Storage account which stores your exported Azure cost report data.
 * `<STORAGE_ACCOUNT>` is the name of the Storage account where the exported Azure cost report data is being stored.
-* `<STORAGE_ACCESS_KEY>` can be found by selecting *Access Keys* from the navigation sidebar then selecting Show keys. Using either of the two keys will work.
 * `<STORAGE_CONTAINER>` is the name that you chose for the exported cost report when you set it up. This is the name of the container where the CSV cost reports are saved in your Storage account.
 * `<CONTAINER_PATH>` should be used if there is more than one billing report that is exported to the configured container. The path provided should have only one billing export because OpenCost will retrieve the most recent billing report for a given month found within the path. If this configuration is not used, it should be set to an empty string `""`.
 * `<CLOUD>` is the value which denotes the cloud where the storage account exists. Possible values are `public` and `gov`. The default is `public` if an empty string is provided.
 
-Set these values to the Azure array in the `cloud-integration.json` file:
+Set these values to the Azure array in the `cloud-integration.json` file. This example uses workload identity:
 
 ``` json
 {
   "azure": {
     "storage": [
       {
-        "subscriptionID": "<SUBSCRIPTON_ID>",
+        "subscriptionID": "<SUBSCRIPTION_ID>",
         "account": "<STORAGE_ACCOUNT>",
         "container": "<STORAGE_CONTAINER>",
         "path": "<CONTAINER_PATH>",
         "cloud": "<CLOUD>",
         "authorizer": {
-          "accessKey": "<STORAGE_ACCESS_KEY>",
-          "account": "<STORAGE_ACCOUNT>",
-          "authorizerType": "AzureAccessKey"
-        }
-      },
-      {
-        "subscriptionID": "<SUBSCRIPTION_ID>",
-        "account": "<STORAGE_ACCOUNT>",
-        "container": "<EXPORT_CONTAINER>",
-        "path": "",
-        "cloud": "<CLOUD>",
-        "authorizer": {
-          "accessKey": "<ACCOUNT_ACCESS_KEY>",
-          "account": "<STORAGE_ACCOUNT>",
-          "authorizerType": "AzureAccessKey"
+          "authorizerType": "AzureDefaultCredential"
         }
       }
     ]
   }
+}
+```
+
+### Authorization
+
+The `authorizer` block accepts these `authorizerType` values. Use workload identity where you can.
+
+| `authorizerType` | Credential | Access to the export |
+|---|---|---|
+| `AzureDefaultCredential` (recommended) | The Azure SDK's [`DefaultAzureCredential`](https://pkg.go.dev/github.com/Azure/azure-sdk-for-go/sdk/azidentity#DefaultAzureCredential): Microsoft Entra Workload ID, a managed identity, or `AZURE_*` environment variables | `Storage Blob Data Reader` role on the container |
+| `AzureClientSecretCredential` | A service principal client secret | `Storage Blob Data Reader` role on the container |
+| `AzureAccessKey` (fallback) | A storage account key | The whole storage account |
+| `AzureStorageConnectionString` (fallback) | A storage connection string | Whatever the connection string grants |
+
+OpenCost lists, reads and downloads blobs in the export container. `Storage Blob Data Reader` covers these operations, so grant it on the container rather than on the storage account.
+
+#### Workload identity (recommended)
+
+`AzureDefaultCredential` stores no secret in `cloud-integration.json`. On AKS, use [Microsoft Entra Workload ID](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview):
+
+1. Enable the OIDC issuer and workload identity on the cluster, if you have not already:
+
+   ```sh
+   az aks update --resource-group <RESOURCE_GROUP> --name <CLUSTER_NAME> \
+     --enable-oidc-issuer --enable-workload-identity
+   ```
+
+2. Create a user-assigned managed identity for OpenCost, and note its client ID:
+
+   ```sh
+   az identity create --resource-group <RESOURCE_GROUP> --name opencost
+   az identity show --resource-group <RESOURCE_GROUP> --name opencost --query clientId -o tsv
+   ```
+
+3. Grant the identity `Storage Blob Data Reader` on the export container:
+
+   ```sh
+   az role assignment create \
+     --assignee <CLIENT_ID> \
+     --role "Storage Blob Data Reader" \
+     --scope "/subscriptions/<SUBSCRIPTION_ID>/resourceGroups/<STORAGE_RESOURCE_GROUP>/providers/Microsoft.Storage/storageAccounts/<STORAGE_ACCOUNT>/blobServices/default/containers/<STORAGE_CONTAINER>"
+   ```
+
+4. Federate the identity with the OpenCost ServiceAccount (`opencost` in the `opencost` namespace below):
+
+   ```sh
+   az identity federated-credential create \
+     --resource-group <RESOURCE_GROUP> \
+     --identity-name opencost \
+     --name opencost \
+     --issuer "$(az aks show --resource-group <RESOURCE_GROUP> --name <CLUSTER_NAME> --query oidcIssuerProfile.issuerUrl -o tsv)" \
+     --subject system:serviceaccount:opencost:opencost \
+     --audience api://AzureADTokenExchange
+   ```
+
+5. Annotate the ServiceAccount and label the pod in your Helm values:
+
+   ```yaml
+   serviceAccount:
+     create: true
+     annotations:
+       azure.workload.identity/client-id: <CLIENT_ID>
+   podLabels:
+     azure.workload.identity/use: "true"
+   ```
+
+6. Set `"authorizerType": "AzureDefaultCredential"` in `cloud-integration.json`, as in the example above.
+
+#### Service principal
+
+`AzureClientSecretCredential` authenticates as a service principal with a client secret. Grant the service principal `Storage Blob Data Reader` on the export container, as in step 3 above:
+
+```json
+{
+  "authorizerType": "AzureClientSecretCredential",
+  "tenantID": "<TENANT_ID>",
+  "clientID": "<CLIENT_ID>",
+  "clientSecret": "<CLIENT_SECRET>"
+}
+```
+
+#### Storage account key (fallback)
+
+Use a storage account key only where neither workload identity nor a service principal is available. `<STORAGE_ACCESS_KEY>` can be found by selecting *Access Keys* from the storage account's navigation sidebar, then selecting *Show keys*. Either of the two keys will work.
+
+```json
+{
+  "authorizerType": "AzureAccessKey",
+  "account": "<STORAGE_ACCOUNT>",
+  "accessKey": "<STORAGE_ACCESS_KEY>"
 }
 ```
 
