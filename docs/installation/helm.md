@@ -5,18 +5,26 @@ sidebar_position: 3
 
 There is a [community-supported Helm chart](https://github.com/opencost/opencost-helm-chart) with extensive customization settings exposed via the [values.yaml](https://github.com/opencost/opencost-helm-chart/blob/main/charts/opencost/values.yaml). The Helm installation assumes an existing [Prometheus](prometheus) installation.
 
-## Get Repository Info
+## Installing OpenCost with Helm
 
-Start by giving your local helm installation access to the helm chart.
+The chart is published as an OCI artifact at `oci://ghcr.io/opencost/charts/opencost`. Installing from it needs Helm 3.8 or later, and no `helm repo add`.
+
+Create a values file ([example](#example-configuration)), then install OpenCost into your Kubernetes cluster:
+
+```bash
+helm install opencost oci://ghcr.io/opencost/charts/opencost \
+  --namespace opencost --create-namespace -f values.yaml
+```
+
+To install a specific chart version, add `--version <version>`. Before you install, you can [verify the chart's signature](verify-signatures.md#helm-chart).
+
+### Installing from the chart repository
+
+The chart is also published to a Helm chart repository:
 
 ```bash
 helm repo add opencost-charts https://opencost.github.io/opencost-helm-chart
 helm repo update
-```
-
-## Installing OpenCost with Helm
-Create a values file ([example](#installing-opencost-with-helm)) then install into your kubernetes cluster.
-```
 helm install opencost opencost-charts/opencost --namespace opencost --create-namespace -f values.yaml
 ```
 
@@ -130,7 +138,13 @@ can be found for: [AWS](https://www.opencost.io/docs/configuration/aws), [Azure]
 
 ### Upgrading OpenCost with Helm
 
+```bash
+helm upgrade opencost oci://ghcr.io/opencost/charts/opencost --namespace opencost -f values.yaml
 ```
+
+If you installed from the chart repository, run `helm repo update`, then:
+
+```bash
 helm upgrade opencost opencost-charts/opencost --namespace opencost -f values.yaml
 ```
 
