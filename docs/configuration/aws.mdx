@@ -145,15 +145,22 @@ Example configuration:
 
 <!-- Use the above configMap for configuration -->
 
-#### Security for AWS integration
+#### Credentials for AWS integration
 
-OpenCost uses the [AWS SDK for Go](https://aws.amazon.com/sdk-for-go/) to pull Spot data feed information. There are multiple supported ways to [configure security](https://aws.github.io/aws-sdk-go-v2/docs/configuring-sdk/#specifying-credentials).
+OpenCost reads the Spot Instance Data Feed with the [AWS SDK for Go](https://aws.amazon.com/sdk-for-go/), which uses the SDK's [default credential chain](https://aws.github.io/aws-sdk-go-v2/docs/configuring-sdk/#specifying-credentials).
 
-The recommended setup is to leverage [IAM roles for Service Accounts](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html) or [EKS Pod Identities](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html).
+Use workload identity, so that no long-lived keys are stored in the cluster:
+
+* [IAM roles for service accounts (IRSA)](#iam-roles-for-service-accounts), or
+* [EKS Pod Identity](#eks-pod-identity).
+
+Static access keys are supported as a [fallback](#static-access-keys-fallback).
 
 ### IAM Roles for Service Accounts
 
-After creating the role and policy, attach the role as an annotation on the service account in your local OpenCost Helm values file:
+[IAM roles for service accounts](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html) (IRSA) let the OpenCost ServiceAccount assume an IAM role. Create the role with the [IRSA trust policy](#workload-identity-irsa-or-eks-pod-identity-recommended) shown under Cloud Costs, and attach the policy above.
+
+Then attach the role as an annotation on the service account in your local OpenCost Helm values file:
 
 ```yaml
 serviceAccount:
@@ -162,23 +169,60 @@ serviceAccount:
     eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/S3Access
 ```
 
-### EKS Pod Identities
+### EKS Pod Identity
 
-See [AWS Documentation on EKS Pod Identities](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html)
+[EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html) maps an IAM role to a Kubernetes ServiceAccount through an association, without any annotation on the ServiceAccount.
 
-To use EKS Pod Identities with OpenCost:
+To use EKS Pod Identity with OpenCost:
 
-1. Configure the EKS Pod Identities add on: https://docs.aws.amazon.com/eks/latest/userguide/pod-id-agent-setup.html
-2. Create the EKS Pod Identity association: https://docs.aws.amazon.com/eks/latest/userguide/pod-id-association.html
-3. Update your local OpenCost Helm values file with:
+1. [Set up the EKS Pod Identity Agent](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-agent-setup.html).
+2. Create an IAM role that EKS Pod Identity can assume, and attach the policy above:
 
-```yaml
-serviceAccount:
-  create: true
-  annotations:
-    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/S3Access
-  name: name-of-service-account-from-step-2  # can be omitted if the name of the service account is exactly 'opencost'
-```
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Principal": {
+           "Service": "pods.eks.amazonaws.com"
+         },
+         "Action": [
+           "sts:AssumeRole",
+           "sts:TagSession"
+         ]
+       }
+     ]
+   }
+   ```
+
+3. [Create a Pod Identity association](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-association.html) between the role and the OpenCost ServiceAccount:
+
+   ```sh
+   aws eks create-pod-identity-association \
+     --cluster-name my-cluster \
+     --namespace opencost \
+     --service-account opencost \
+     --role-arn arn:aws:iam::123456789012:role/S3Access
+   ```
+
+4. If the association names a ServiceAccount other than `opencost`, set that name in your local OpenCost Helm values file:
+
+   ```yaml
+   serviceAccount:
+     create: true
+     name: name-of-service-account-from-step-3
+   ```
+
+### Static access keys (fallback)
+
+Use static access keys only where workload identity is not available, for example on a cluster that does not run on EKS. If no key is configured, OpenCost uses the default credential chain described above.
+
+OpenCost uses the first IAM user access key it finds, in this order:
+
+1. `awsServiceKeyName` and `awsServiceKeySecret` in the AWS provider configuration.
+2. A Secret mounted at `/var/secrets/service-key.json`, with the fields `aws_access_key_id` and `aws_secret_access_key`.
+3. The `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` environment variables. Load them from a Kubernetes Secret, not from plain values.
 
 ## AWS Cloud Costs
 
@@ -214,15 +258,15 @@ Cloud Costs are configured with a `cloud-integration.json` file containing one o
         "workgroup": "primary",
         "account": "123456789012",
         "authorizer": {
-          "authorizerType": "AWSAccessKey",
-          "id": "AKIAIOSFODNN7EXAMPLE",
-          "secret": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+          "authorizerType": "AWSServiceAccount"
         }
       }
     ]
   }
 }
 ```
+
+This example uses workload identity. See [Authorization](#authorization) for the other authorizer types.
 
 | Field | Required | Description |
 |---|---|---|
@@ -238,21 +282,9 @@ Cloud Costs are configured with a `cloud-integration.json` file containing one o
 
 ### Authorization
 
-The `authorizer` block accepts one of four `authorizerType` values. Whichever you choose, attach the [Cloud Costs IAM policy](#cloud-costs-iam-policy) to the resulting identity.
+The `authorizer` block accepts one of four `authorizerType` values. Use workload identity where you can, and an access key only as a fallback. Whichever you choose, attach the [Cloud Costs IAM policy](#cloud-costs-iam-policy) to the resulting identity.
 
-#### Access Key
-
-`AWSAccessKey` uses a long-lived IAM user access key. In the [IAM console](https://console.aws.amazon.com/iam), open *Access Management > Users*, select the OpenCost user, and choose *Security Credentials > Create Access Key*:
-
-```json
-{
-  "authorizerType": "AWSAccessKey",
-  "id": "AKIAIOSFODNN7EXAMPLE",
-  "secret": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
-}
-```
-
-#### IAM Roles for Service Accounts (recommended)
+#### Workload identity: IRSA or EKS Pod Identity (recommended)
 
 `AWSServiceAccount` uses the pod's ambient credentials — an [IRSA](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html) role, [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html), or EC2 instance profile — so no secrets are stored in the file:
 
@@ -307,6 +339,8 @@ To set up IRSA:
        eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/OpenCostRole
    ```
 
+To use EKS Pod Identity instead of IRSA, create the role and the Pod Identity association as described in [EKS Pod Identity](#eks-pod-identity). Pod Identity needs no ServiceAccount annotation.
+
 #### Assume Role
 
 `AWSAssumeRole` assumes `roleARN` using another authorizer — use it to read a CUR in a different AWS account. The wrapped identity needs `sts:AssumeRole` on `roleARN`:
@@ -333,6 +367,18 @@ To set up IRSA:
   "tokenRetriever": {
     "aud": "sts.amazonaws.com"
   }
+}
+```
+
+#### Access Key (fallback)
+
+`AWSAccessKey` uses a long-lived IAM user access key. Use it only where workload identity is not available, and store `cloud-integration.json` in a Kubernetes Secret. In the [IAM console](https://console.aws.amazon.com/iam), open *Access Management > Users*, select the OpenCost user, and choose *Security Credentials > Create Access Key*:
+
+```json
+{
+  "authorizerType": "AWSAccessKey",
+  "id": "AKIAIOSFODNN7EXAMPLE",
+  "secret": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
 }
 ```
 
