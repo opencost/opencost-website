@@ -8,7 +8,7 @@ OpenCost shows what your Kubernetes workloads and cloud services cost, in real t
 
 ## Get started in 3 steps
 
-1. **[Install OpenCost](installation/install)** with Helm. It takes a few minutes, and you need Prometheus, which the guide walks you through.
+1. **[Install OpenCost](installation/install)** with Helm. It takes a few minutes.
 2. **Pick your setup** for more accurate prices:
    * Running in AWS, Azure, GCP, or another cloud? [Connect your cloud bill](configuration/).
    * Running on your own hardware? See [on-premises setup](configuration/on-prem).

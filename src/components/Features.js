@@ -31,7 +31,7 @@ export default function Features() {
           />
           <FeatureCard
             icon="export"
-            description="Works with the open source tools you already use, like Prometheus"
+            description="Integrations with other open source tooling, such as easy pricing data exports to Prometheus"
           />
           <FeatureCard
             icon="open-source"
