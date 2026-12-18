@@ -6,11 +6,11 @@ description: OpenCost MCP (Model Context Protocol) server provides AI agents wit
 
 # MCP Server
 
-The OpenCost MCP (Model Context Protocol) server provides AI agents with access to cost allocation and asset data through a standardized interface. The MCP server is **enabled by default** in all OpenCost deployments, runs on port 8081, and is **built into the Helm chart** for easy production deployment. Users have full control to disable it or configure custom ports and settings.
+The OpenCost MCP (Model Context Protocol) server lets AI agents and assistants, like Claude or Cursor, ask questions about your costs. The Helm chart turns it on by default at port 8081. If you run OpenCost another way, set `MCP_SERVER_ENABLED=true` to turn it on.
 
 ## Features
 
-- **Enabled by Default**: MCP server starts automatically with OpenCost
+- **On by default with Helm**: starts automatically with the Helm chart
 - **Full User Control**: Easy to disable or configure port and settings
 - **Allocation Queries**: Retrieve cost allocation data with filtering and aggregation
 - **Asset Queries**: Access detailed asset information including nodes, disks, load balancers, and more
@@ -178,6 +178,17 @@ Retrieve cloud cost data with provider, service, and region filtering.
 - `category` (optional): Filter by category (e.g., "compute", "storage", "network")
 - `region` (optional): Filter by region (e.g., "us-west-1", "us-central1")
 - `accountID` (optional): Filter by account ID
+
+### `get_efficiency`
+
+Retrieve resource efficiency metrics with rightsizing recommendations and cost savings analysis.
+
+**Parameters:**
+- `window` (required): Time window (e.g., "7d", "1h", "30m")
+- `aggregate` (optional): Aggregation properties (e.g., "pod", "namespace", "controller")
+- `filter` (optional): Filter expression for allocations
+- `buffer_multiplier` (optional): Buffer multiplier for recommendations (default: 1.2 for 20% headroom)
+- `step` (optional): Query step size (e.g., "1h", "6h"); smaller steps reduce peak memory by batching large windows, but may increase query time/requests
 
 ## Supported Asset Types
 

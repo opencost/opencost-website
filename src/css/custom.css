@@ -65,3 +65,14 @@ html[data-theme="dark"] {
   height: 100%;
   margin-top: -4px;
 }
+
+/* Tailwind v4's `@import "tailwindcss"` includes preflight (`preflight: false` in tailwind.config.js no longer applies), which strips list markers. Restore them in docs and blog content. */
+.markdown ul {
+  list-style: disc;
+}
+.markdown ul ul {
+  list-style: circle;
+}
+.markdown ol {
+  list-style: decimal;
+}

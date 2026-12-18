@@ -9,33 +9,33 @@ export default function Features() {
           Cost allocation, simple &amp; standard
         </div>
         <div className="text-lg text-center flex items-center justify-center font-anek mt-5 max-w-2xl mx-auto leading-relaxed">
-          Flexible, customizable cost allocation and cloud resource monitoring
-          for accurate showback, chargeback, and ongoing reporting.
+          Split costs the way your organization works, then share them with
+          each team or bill them back.
         </div>
         <div className="flex flex-wrap justify-center gap-y-6">
           <FeatureCard
             icon="cost-allocation"
-            description="Real-time cost allocation, broken down by Kubernetes concepts to the container level"
+            description="Real-time costs by namespace, workload, and pod, down to the container"
           />
           <FeatureCard
-            description="Dynamic asset pricing, through integrations with AWS, Azure, and GCP billing APIs as well as support for on-prem Kubernetes clusters using custom pricing"
+            description="Live prices from AWS, Azure, and GCP billing APIs, or your own prices for on-prem clusters"
             icon="asset-pricing"
           />
           <FeatureCard
             icon="custom"
-            description="Allocation for in-cluster resources like CPU, GPU, memory, load balancers and persistent volumes"
+            description="Every in-cluster resource priced: CPU, GPU, memory, load balancers, and persistent volumes"
           />
           <FeatureCard
             icon="out-of-cluster"
-            description="Monitor costs outside the Kubernetes cluster from the cloud provider, resource like object storage, databases and other managed services"
+            description="Out-of-cluster costs, like object storage, databases, and other managed services"
           />
           <FeatureCard
             icon="export"
-            description="Integrations with other open source tooling, such as easy pricing data exports to Prometheus"
+            description="Works with the open source tools you already use, like Prometheus"
           />
           <FeatureCard
             icon="open-source"
-            description="Forever free and open source, supported and maintained by experts"
+            description="Free and open source forever, built by the CNCF community"
           />
         </div>
       </div>
