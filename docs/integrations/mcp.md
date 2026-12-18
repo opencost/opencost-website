@@ -21,32 +21,6 @@ The OpenCost MCP (Model Context Protocol) server lets AI agents and assistants, 
 
 ## Quick Start
 
-### Using Tilt (Development)
-
-```bash
-# Clone and start OpenCost with MCP server
-git clone https://github.com/opencost/opencost.git
-cd opencost
-tilt up
-```
-
-Tilt configuration notes (cloud costs):
-
-OpenCost's Tilt values (`tilt-values.yaml`) include extra environment variables to enable Cloud Cost ingestion in dev:
-
-```yaml
-# tilt-values.yaml (excerpt)
-opencost:
-  exporter:
-    extraEnv:
-      CLOUD_COST_ENABLED: "true"
-      CLOUD_COST_CONFIG_PATH: "/var/cloud-integration/cloud-integration.json"
-```
-
-- Set `CLOUD_COST_ENABLED` to "true" to turn on cloud cost ingestion.
-- Point `CLOUD_COST_CONFIG_PATH` to the mounted cloud integration file used by Tilt (e.g., `/var/cloud-integration/cloud-integration.json`).
-- Adjust other values in `tilt-values.yaml` as needed during development.
-
 ### Using Helm (Production)
 
 ```bash
