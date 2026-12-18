@@ -6,13 +6,13 @@ export default function Hero() {
     <div className="mt-20 md:mt-20 lg:mt-40 flex flex-col-reverse xl:flex-row items-center justify-center gap-x-60 px-10 mb-36 sm:px-20 xl:px-40">
       <div className="flex flex-col gap-y-8 xl:gap-x-40 xl:w-1/2">
         <h1 className="text-4xl sm:text-5xl font-anek font-semibold leading-snug">
-          Open source cost monitoring for cloud native environments
+          Know what every Kubernetes workload costs
         </h1>
         <p className="lg:text-left text-xl leading-relaxed">
-          OpenCost is a vendor-neutral open source project for measuring and
-          allocating cloud infrastructure and container costs in real time.
-          Built by Kubernetes experts and supported by Kubernetes practitioners,
-          OpenCost shines a light into the black box of Kubernetes spend.
+          OpenCost shows your cloud and Kubernetes spend in real time, split by
+          cluster, namespace, team, or pod. It's free, open source, and
+          vendor-neutral, built by Kubernetes experts and used by teams
+          everywhere to turn a confusing cloud bill into clear answers.
         </p>
         <div className="flex gap-4">
           <a href="/docs/" className="hover:no-underline">
